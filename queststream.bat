@@ -40,21 +40,62 @@ if not defined IP (
 )
 if not defined IP (
     echo ERROR: No headset IP saved yet.
-    echo Plug the Quest in via USB and run "setup-stream.bat" once,
+    echo Plug the Quest in via USB and run "setup-stream.bat" once
+    echo ^(or "setup-questnet.bat" if the Wi-Fi blocks device-to-device^),
     echo or run: queststream.bat 192.168.x.x
     pause
     exit /b 1
 )
 
+:: ---- 0. Make sure the PC's own network is on (questnet.txt / setup-questnet.bat) ----
+:: Used when the normal Wi-Fi hides devices from each other (e.g. eduroam).
+set "SSID="
+set "PASS="
+if exist "%~dp0questnet.txt" for /f "usebackq tokens=1,* delims==" %%a in ("%~dp0questnet.txt") do (
+    if /i "%%a"=="SSID" set "SSID=%%b"
+    if /i "%%a"=="PASS" set "PASS=%%b"
+)
+set "PUBALIVE="
+if exist "%~dp0questnet-pid.tmp" for /f %%p in ('type "%~dp0questnet-pid.tmp"') do (
+    tasklist /fi "PID eq %%p" 2>nul | findstr /i "powershell" >nul && set "PUBALIVE=1"
+)
+if not defined PUBALIVE if defined SSID if defined PASS (
+    echo 0. Starting the PC's own network "!SSID!" ^(the headset rejoins on its own^)...
+    del "%~dp0questnet-status.tmp" >nul 2>&1
+    start "" /min powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0questnet.ps1" -Ssid "!SSID!" -Pass "!PASS!"
+    set "PUBOK="
+    for /l %%i in (1,1,15) do (
+        if not defined PUBOK (
+            timeout /t 1 /nobreak >nul
+            findstr /c:"started" "%~dp0questnet-status.tmp" >nul 2>&1 && set "PUBOK=1"
+        )
+    )
+    if not defined PUBOK (
+        echo ERROR: The PC's Wi-Fi radio refused to create the network.
+        echo Run setup-questnet.bat once for the full error details.
+        pause
+        exit /b 1
+    )
+)
+
 echo 1. Connecting to the Quest at %IP%:5555 ...
-"%~dp0adb.exe" connect %IP%:5555 | findstr /c:"connected to" >nul
-if errorlevel 1 (
+:: Retry for ~20 s: if the network was just (re)started, the headset
+:: needs a few seconds to rejoin before adb can reach it.
+set "CONN="
+for /l %%i in (1,1,10) do (
+    if not defined CONN (
+        "%~dp0adb.exe" connect %IP%:5555 2>nul | findstr /c:"connected to" >nul && set "CONN=1"
+        if not defined CONN timeout /t 2 /nobreak >nul
+    )
+)
+if not defined CONN (
     echo ERROR: Could not connect.
-    echo  - Is the headset awake and on the same Wi-Fi as this PC?
-    echo  - Did you run "setup-stream.bat" after the last headset reboot?
-    echo  - IP changed? Run setup-stream.bat again.
-    pause
-    exit /b 1
+    echo  - Is the headset awake and on the PC's own network ("!SSID!")?
+    echo    (on normal Wi-Fi: same network as this PC)
+    echo  - Did you run "setup-stream.bat" or "setup-questnet.bat" after
+    echo    the last headset reboot?
+    echo  - IP changed? Run setup again.
+    goto cleanup
 )
 
 :: 1.5 Reset any display override: an active `wm size` override (set by other
@@ -122,6 +163,15 @@ echo   Could not read the screen size - streaming both eyes instead.
 echo 3. Launching scrcpy (window: Quest3Full)...
 "%~dp0scrcpy.exe" --serial %IP%:5555 --window-title "Quest3Full" --video-codec=h264 --video-bit-rate=12M --max-fps=60 -m 1600 --video-buffer=5 --no-audio !CROP! !TILT_ARGS!
 
+:cleanup
+:: Turn the PC's own network back off so the SSID does not linger.
+if exist "%~dp0questnet-pid.tmp" (
+    echo Stopping the PC's own network...
+    echo stop>"%~dp0questnet-stop.tmp"
+    timeout /t 3 /nobreak >nul
+    for /f %%p in ('type "%~dp0questnet-pid.tmp"') do taskkill /pid %%p /f >nul 2>&1
+    del "%~dp0questnet-pid.tmp" "%~dp0questnet-status.tmp" "%~dp0questnet-stop.tmp" >nul 2>&1
+)
 echo ------------------------------------------------------
 echo  Stream closed.
 pause

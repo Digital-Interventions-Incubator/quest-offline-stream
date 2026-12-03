@@ -44,6 +44,16 @@ If you know the IP changed, you can override without re-running setup:
 queststream.bat 192.168.1.42
 ```
 
+## 📶 Restricted Wi-Fi (eduroam etc.): the PC makes its own network
+
+If the normal Wi-Fi isolates devices (PC cannot reach the headset, e.g. eduroam, and hotspots are blocked), the PC can broadcast its **own** WPA2 network via Wi-Fi Direct legacy AP mode — no hotspot feature, no internet needed:
+
+1. Edit `questnet.txt` (SSID + PASS, PASS needs 8+ characters, no `%`).
+2. USB plugged in → double-click **`setup-questnet.bat`** → join the network on the headset (accept "no internet") → unplug.
+3. Stream with `queststream.bat` as usual — it brings the network up by itself and takes it down after the stream.
+
+`queststream.bat` works unchanged for both paths; it only needs the IP saved by whichever setup ran last.
+
 ## 🎨 Single-Eye "TV-Ready" View
 
 `queststream.bat` now asks **[L/R/B]** on launch:

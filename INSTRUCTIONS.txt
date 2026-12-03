@@ -28,6 +28,31 @@ Tip: the headset covers your eyes, so it helps if someone else
 reads the numbers to you while you type them.
 
 
+--- IF THE WI-FI HIDES DEVICES FROM EACH OTHER (e.g. eduroam) ---
+
+The PC can create its own small network, and the headset joins it
+instead. You never type commands here either:
+
+1. Open questnet.txt in Notepad. It holds the network name (SSID)
+   and the password (PASS, at least 8 characters). Change them if
+   you want, then save. Avoid the % character in the password.
+2. Connect the headset with the USB-C cable and double-click:
+      setup-questnet.bat
+3. On the headset, join the network from questnet.txt
+   (Settings  >  Wi-Fi) and accept "no internet, keep anyway".
+4. Wait until it says "DONE", then unplug the cable.
+
+After that, streaming works exactly as in the section below:
+double-click queststream.bat. The network switches on by itself
+when the streamer starts and off when the stream window closes.
+If the headset was restarted, redo steps 2-4 (the USB cable is
+needed once per headset reboot, same as above).
+
+If setup says the radio "refused to create the network", the PC's
+Wi-Fi adapter or company policy does not allow this - use the
+normal setup-stream.bat on an ordinary Wi-Fi instead.
+
+
 --- EVERY TIME YOU WANT TO STREAM ---
 
 1. Make sure the headset is awake and connected to the same
@@ -48,3 +73,6 @@ reads the numbers to you while you type them.
   Wi-Fi (or hotspot), or its IP changed. Redo the FIRST TIME
   steps (plug the USB cable again).
 - Black window: close it and double-click queststream.bat again.
+- If you use the PC's own network (eduroam path) and setup says
+  the radio "refused to create the network": that Wi-Fi adapter
+  or policy does not allow it. Use the normal Wi-Fi path above.

@@ -1,0 +1,6 @@
+# runtime artifacts
+*.tmp
+quest-ip.txt
+
+# holds the network password chosen by the user
+questnet.txt
